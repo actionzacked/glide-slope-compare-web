@@ -5,7 +5,6 @@ const colours = {
   gridLine: "rgba(17, 24, 39, 0.12)",
   ground: "#a3b18a",
   groundLine: "#4b5d33",
-  glide: "#1d4ed8",
   text: "#111827",
 };
 const font = "13px system-ui, sans-serif";
@@ -50,10 +49,10 @@ export function drawScene(
     context.fillText(label.text, label.xPx, label.yPx);
   }
 
-  context.strokeStyle = colours.glide;
   context.lineWidth = lineWidthsPx.glide;
   context.textBaseline = "top";
   for (const glide of scene.glides) {
+    context.strokeStyle = glide.colour;
     context.beginPath();
     context.moveTo(glide.startPx.x, glide.startPx.y);
     context.lineTo(glide.terrainContactPx.x, glide.terrainContactPx.y);

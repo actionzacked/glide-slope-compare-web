@@ -1,0 +1,124 @@
+import { glide } from "../glide/glide";
+import type { Glide } from "../scene/buildScene";
+import { aircraftColours, type AircraftColour } from "../scene/aircraftColours";
+
+// Fields hold the text as typed, so a half-typed or invalid value is kept while the user fixes it.
+export interface Aircraft {
+  id: number;
+  name: string;
+  glideRatio: string;
+  bestGlideSpeedKt: string;
+  startAltitudeFt: string;
+  colour: AircraftColour;
+  collapsed: boolean;
+}
+
+// Made-up stand-ins so the app works before the cited aircraft presets arrive; not real aircraft.
+export function startingAircraft(): [Aircraft, Aircraft] {
+  return [
+    {
+      id: 1,
+      name: "Example 9:1",
+      glideRatio: "9",
+      bestGlideSpeedKt: "65",
+      startAltitudeFt: "3000",
+      colour: aircraftColours[0],
+      collapsed: false,
+    },
+    {
+      id: 2,
+      name: "Example 12:1",
+      glideRatio: "12",
+      bestGlideSpeedKt: "70",
+      startAltitudeFt: "3000",
+      colour: aircraftColours[1],
+      collapsed: false,
+    },
+  ];
+}
+
+// A new aircraft starts blank, for the user to type in their own aircraft's figures.
+export function addAircraft(list: Aircraft[]): Aircraft[] {
+  const timesUsed = (colour: AircraftColour) =>
+    list.filter((aircraft) => aircraft.colour === colour).length;
+  // The least-used colour, earliest in the set, so colours repeat only once all are taken.
+  const colour = aircraftColours.reduce((best, candidate) =>
+    timesUsed(candidate) < timesUsed(best) ? candidate : best,
+  );
+  return [
+    ...list,
+    {
+      id: Math.max(0, ...list.map((aircraft) => aircraft.id)) + 1,
+      name: `Aircraft ${String(list.length + 1)}`,
+      glideRatio: "",
+      bestGlideSpeedKt: "",
+      startAltitudeFt: "",
+      colour,
+      collapsed: false,
+    },
+  ];
+}
+
+export function removeAircraft(list: Aircraft[], id: number) {
+  return list.filter((aircraft) => aircraft.id !== id);
+}
+
+export function editAircraft(
+  list: Aircraft[],
+  id: number,
+  changes: Partial<Omit<Aircraft, "id">>,
+) {
+  return list.map((aircraft) =>
+    aircraft.id === id ? { ...aircraft, ...changes } : aircraft,
+  );
+}
+
+type NumberField = "startAltitudeFt" | "glideRatio" | "bestGlideSpeedKt";
+
+// A blank field reads as not a number, so it gives no result rather than a glide from 0.
+function parseField(text: string) {
+  return text.trim() === "" ? Number.NaN : Number(text);
+}
+
+export function fieldMessage(field: NumberField, text: string) {
+  const value = parseField(text);
+  if (field === "startAltitudeFt" && value < 0) {
+    return "Starting altitude can't be below 0 ft.";
+  }
+  if (field === "glideRatio" && value <= 0) {
+    return "Glide ratio can't be 0 or below.";
+  }
+  if (field === "bestGlideSpeedKt" && value <= 0) {
+    return "Best-glide speed can't be 0 or below.";
+  }
+  return null;
+}
+
+// Each line carries a name, so the aircraft can be told apart without relying on colour.
+export function displayName(aircraft: Aircraft) {
+  return aircraft.name.trim() === "" ? "Unnamed aircraft" : aircraft.name;
+}
+
+export function glideFor(aircraft: Aircraft) {
+  return glide({
+    startAltitudeFt: parseField(aircraft.startAltitudeFt),
+    glideRatio: parseField(aircraft.glideRatio),
+    bestGlideSpeedKt: parseField(aircraft.bestGlideSpeedKt),
+  });
+}
+
+// Light mode is the only appearance until the appearance setting arrives (#55).
+export function profileGlides(list: Aircraft[]): Glide[] {
+  return list.flatMap((aircraft) => {
+    const { glideDistanceFt } = glideFor(aircraft);
+    if (glideDistanceFt === null) return [];
+    return [
+      {
+        name: displayName(aircraft),
+        startAltitudeFt: parseField(aircraft.startAltitudeFt),
+        glideDistanceFt,
+        colour: aircraft.colour.lightModeHex,
+      },
+    ];
+  });
+}

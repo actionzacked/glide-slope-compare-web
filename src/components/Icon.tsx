@@ -23,6 +23,9 @@ const paths = {
   fullScreen: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   chevronRight: <path d="M9 5l7 7-7 7" />,
   chevronLeft: <path d="M15 5l-7 7 7 7" />,
+  chevronDown: <path d="M5 9l7 7 7-7" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  plus: <path d="M12 5v14M5 12h14" />,
 };
 
 interface IconProps {
