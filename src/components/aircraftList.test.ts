@@ -46,9 +46,9 @@ describe("aircraft list", () => {
 });
 
 describe("field messages", () => {
-  test("says a starting altitude can't be below 0 ft", () => {
+  test("says a starting altitude can't be below 0 ft MSL", () => {
     expect(fieldMessage("startAltitudeFt", "-500")).toBe(
-      "Starting altitude can't be below 0 ft.",
+      "Starting altitude can't be below 0 ft MSL.",
     );
   });
 
@@ -61,6 +61,14 @@ describe("field messages", () => {
   test("says a best-glide speed can't be 0 or below", () => {
     expect(fieldMessage("bestGlideSpeedKt", "-65")).toBe(
       "Best-glide speed can't be 0 or below.",
+    );
+  });
+});
+
+describe("field messages for text that is not a number", () => {
+  test("asks for the starting altitude as a number", () => {
+    expect(fieldMessage("startAltitudeFt", "3,000")).toBe(
+      "Type the starting altitude as a number.",
     );
   });
 });
@@ -86,6 +94,13 @@ describe("glides on the profile", () => {
       { ...example12To1, glideRatio: "0" },
     ]);
     expect(glides.map((glide) => glide.name)).toEqual(["Example 9:1"]);
+  });
+
+  test("leaves out an aircraft starting at 0 ft, which has no glide to draw", () => {
+    const [example9To1] = startingAircraft();
+    expect(profileGlides([{ ...example9To1, startAltitudeFt: "0" }])).toEqual(
+      [],
+    );
   });
 
   test("names an aircraft with a blank name Unnamed aircraft", () => {

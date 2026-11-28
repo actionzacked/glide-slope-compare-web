@@ -4,7 +4,10 @@ import {
   displayName,
   fieldMessage,
   glideFor,
+  glideInputFields,
+  glideInputKeys,
   type Aircraft,
+  type AircraftChanges,
 } from "./aircraftList";
 import { formatGlideDistance, formatGlideTime, formatSinkRate } from "./format";
 import { Icon } from "./Icon";
@@ -12,7 +15,7 @@ import { NumberField } from "./NumberField";
 
 interface AircraftCardProps {
   aircraft: Aircraft;
-  onEdit: (changes: Partial<Omit<Aircraft, "id">>) => void;
+  onEdit: (changes: AircraftChanges) => void;
   onRemove: () => void;
 }
 
@@ -23,14 +26,14 @@ export function AircraftCard({
 }: AircraftCardProps) {
   const [colourPickerOpen, setColourPickerOpen] = useState(false);
   const name = displayName(aircraft);
-  const result = glideFor(aircraft);
+  const glideResult = glideFor(aircraft);
 
   return (
     <article className="aircraft-card" aria-label={name}>
       <div className="aircraft-card-header">
         <button
           type="button"
-          aria-label={`Show details for ${name}`}
+          aria-label={`Details for ${name}`}
           aria-expanded={!aircraft.collapsed}
           onClick={() => {
             onEdit({ collapsed: !aircraft.collapsed });
@@ -51,7 +54,7 @@ export function AircraftCard({
         {aircraft.collapsed ? (
           <p className="aircraft-card-summary">
             <span>{name}</span>
-            <span>{formatGlideDistance(result.glideDistanceFt)}</span>
+            <span>{formatGlideDistance(glideResult.glideDistanceFt)}</span>
           </p>
         ) : (
           <input
@@ -92,43 +95,25 @@ export function AircraftCard({
       ) : null}
       {aircraft.collapsed ? null : (
         <>
-          <NumberField
-            label="Glide ratio"
-            unit=":1"
-            value={aircraft.glideRatio}
-            message={fieldMessage("glideRatio", aircraft.glideRatio)}
-            onChange={(glideRatio) => {
-              onEdit({ glideRatio });
-            }}
-          />
-          <NumberField
-            label="Best-glide speed"
-            unit="kt"
-            value={aircraft.bestGlideSpeedKt}
-            message={fieldMessage(
-              "bestGlideSpeedKt",
-              aircraft.bestGlideSpeedKt,
-            )}
-            onChange={(bestGlideSpeedKt) => {
-              onEdit({ bestGlideSpeedKt });
-            }}
-          />
-          <NumberField
-            label="Starting altitude"
-            unit="ft MSL"
-            value={aircraft.startAltitudeFt}
-            message={fieldMessage("startAltitudeFt", aircraft.startAltitudeFt)}
-            onChange={(startAltitudeFt) => {
-              onEdit({ startAltitudeFt });
-            }}
-          />
+          {glideInputKeys.map((key) => (
+            <NumberField
+              key={key}
+              label={glideInputFields[key].label}
+              unit={glideInputFields[key].unit}
+              value={aircraft[key]}
+              message={fieldMessage(key, aircraft[key])}
+              onChange={(value) => {
+                onEdit({ [key]: value });
+              }}
+            />
+          ))}
           <dl>
             <dt>Glide distance</dt>
-            <dd>{formatGlideDistance(result.glideDistanceFt)}</dd>
+            <dd>{formatGlideDistance(glideResult.glideDistanceFt)}</dd>
             <dt>Glide time</dt>
-            <dd>{formatGlideTime(result.glideTimeS)}</dd>
+            <dd>{formatGlideTime(glideResult.glideTimeS)}</dd>
             <dt>Sink rate</dt>
-            <dd>{formatSinkRate(result.sinkRateFpm)}</dd>
+            <dd>{formatSinkRate(glideResult.sinkRateFpm)}</dd>
           </dl>
         </>
       )}

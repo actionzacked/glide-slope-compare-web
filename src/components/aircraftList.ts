@@ -1,4 +1,4 @@
-import { glide } from "../glide/glide";
+import { glide, isValidInput, type GlideInputs } from "../glide/glide";
 import type { Glide } from "../scene/buildScene";
 import { aircraftColours, type AircraftColour } from "../scene/aircraftColours";
 
@@ -12,6 +12,22 @@ export interface Aircraft {
   colour: AircraftColour;
   collapsed: boolean;
 }
+
+export type AircraftChanges = Partial<Omit<Aircraft, "id">>;
+
+type GlideInputKey = keyof GlideInputs;
+
+// In card order; speed is in kt until the units setting arrives (#55).
+export const glideInputFields: Record<
+  GlideInputKey,
+  { label: string; unit: string }
+> = {
+  glideRatio: { label: "Glide ratio", unit: ":1" },
+  bestGlideSpeedKt: { label: "Best-glide speed", unit: "kt" },
+  startAltitudeFt: { label: "Starting altitude", unit: "ft MSL" },
+};
+
+export const glideInputKeys = Object.keys(glideInputFields) as GlideInputKey[];
 
 // Made-up stand-ins so the app works before the cited aircraft presets arrive; not real aircraft.
 export function startingAircraft(): [Aircraft, Aircraft] {
@@ -66,56 +82,59 @@ export function removeAircraft(list: Aircraft[], id: number) {
 export function editAircraft(
   list: Aircraft[],
   id: number,
-  changes: Partial<Omit<Aircraft, "id">>,
+  changes: AircraftChanges,
 ) {
   return list.map((aircraft) =>
     aircraft.id === id ? { ...aircraft, ...changes } : aircraft,
   );
 }
 
-type NumberField = "startAltitudeFt" | "glideRatio" | "bestGlideSpeedKt";
-
 // A blank field reads as not a number, so it gives no result rather than a glide from 0.
 function parseField(text: string) {
   return text.trim() === "" ? Number.NaN : Number(text);
 }
 
-export function fieldMessage(field: NumberField, text: string) {
+// A blank field gets no message: it is waiting to be filled in, not wrong.
+export function fieldMessage(key: GlideInputKey, text: string) {
   const value = parseField(text);
-  if (field === "startAltitudeFt" && value < 0) {
-    return "Starting altitude can't be below 0 ft.";
+  if (text.trim() === "" || isValidInput[key](value)) return null;
+  const { label, unit } = glideInputFields[key];
+  if (Number.isNaN(value)) {
+    return `Type the ${label.toLowerCase()} as a number.`;
   }
-  if (field === "glideRatio" && value <= 0) {
-    return "Glide ratio can't be 0 or below.";
-  }
-  if (field === "bestGlideSpeedKt" && value <= 0) {
-    return "Best-glide speed can't be 0 or below.";
-  }
-  return null;
+  return isValidInput[key](0)
+    ? `${label} can't be below 0 ${unit}.`
+    : `${label} can't be 0 or below.`;
 }
 
-// Each line carries a name, so the aircraft can be told apart without relying on colour.
+// A blank name still gets a label, so every line on the profile carries a name.
 export function displayName(aircraft: Aircraft) {
   return aircraft.name.trim() === "" ? "Unnamed aircraft" : aircraft.name;
 }
 
-export function glideFor(aircraft: Aircraft) {
-  return glide({
+function glideInputs(aircraft: Aircraft): GlideInputs {
+  return {
     startAltitudeFt: parseField(aircraft.startAltitudeFt),
     glideRatio: parseField(aircraft.glideRatio),
     bestGlideSpeedKt: parseField(aircraft.bestGlideSpeedKt),
-  });
+  };
+}
+
+export function glideFor(aircraft: Aircraft) {
+  return glide(glideInputs(aircraft));
 }
 
 // Light mode is the only appearance until the appearance setting arrives (#55).
 export function profileGlides(list: Aircraft[]): Glide[] {
   return list.flatMap((aircraft) => {
-    const { glideDistanceFt } = glideFor(aircraft);
-    if (glideDistanceFt === null) return [];
+    const inputs = glideInputs(aircraft);
+    const { glideDistanceFt } = glide(inputs);
+    // A glide of 0 ft has no line to draw and would leave the profile with no width to scale to.
+    if (glideDistanceFt === null || glideDistanceFt === 0) return [];
     return [
       {
         name: displayName(aircraft),
-        startAltitudeFt: parseField(aircraft.startAltitudeFt),
+        startAltitudeFt: inputs.startAltitudeFt,
         glideDistanceFt,
         colour: aircraft.colour.lightModeHex,
       },

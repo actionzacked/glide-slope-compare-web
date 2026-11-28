@@ -36,19 +36,29 @@ test("the trash can removes its aircraft", async ({ page }) => {
   await expectCards(page, ["Example 12:1"]);
 });
 
-test("a glide ratio of 0 says why and shows a dash for the glide distance", async ({
-  page,
-}) => {
+function example9To1Card(page: Page) {
+  return aircraftPanel(page).getByRole("article", { name: "Example 9:1" });
+}
+
+test("a glide ratio of 0 says why under its field", async ({ page }) => {
   await page.goto("/");
-  const card = aircraftPanel(page).getByRole("article", {
-    name: "Example 9:1",
-  });
+  const card = example9To1Card(page);
 
   await card.getByLabel("Glide ratio").fill("0");
 
   await expect(card.getByLabel("Glide ratio")).toHaveAccessibleDescription(
     "Glide ratio can't be 0 or below.",
   );
+});
+
+test("a glide ratio of 0 shows a dash for the glide distance", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const card = example9To1Card(page);
+
+  await card.getByLabel("Glide ratio").fill("0");
+
   await expect(card.getByRole("definition").first()).toHaveText("—");
 });
 
@@ -56,9 +66,7 @@ test("an invalid field is marked invalid for screen readers", async ({
   page,
 }) => {
   await page.goto("/");
-  const card = aircraftPanel(page).getByRole("article", {
-    name: "Example 9:1",
-  });
+  const card = example9To1Card(page);
 
   await card.getByLabel("Starting altitude").fill("-100");
 
@@ -72,23 +80,25 @@ test("a collapsed card is one row showing its glide distance", async ({
   page,
 }) => {
   await page.goto("/");
-  const card = aircraftPanel(page).getByRole("article", {
-    name: "Example 9:1",
-  });
+  const card = example9To1Card(page);
 
-  await card
-    .getByRole("button", { name: "Show details for Example 9:1" })
-    .click();
+  await card.getByRole("button", { name: "Details for Example 9:1" }).click();
+
+  await expect(card).toContainText("4.4 NM");
+});
+
+test("a collapsed card hides its fields", async ({ page }) => {
+  await page.goto("/");
+  const card = example9To1Card(page);
+
+  await card.getByRole("button", { name: "Details for Example 9:1" }).click();
 
   await expect(card.getByRole("textbox")).toHaveCount(0);
-  await expect(card).toContainText("4.4 NM");
 });
 
 test("picking a colour gives the aircraft that colour", async ({ page }) => {
   await page.goto("/");
-  const card = aircraftPanel(page).getByRole("article", {
-    name: "Example 9:1",
-  });
+  const card = example9To1Card(page);
 
   await card
     .getByRole("button", { name: "Colour for Example 9:1: Blue" })
