@@ -1,31 +1,23 @@
-import { useEffect, useState } from "react";
-import type { Glide } from "../scene/buildScene";
-import { glide } from "../glide/glide";
-import { AircraftCard } from "./AircraftCard";
-import { exampleAircraft } from "./exampleAircraft";
+import { useEffect, useMemo, useState } from "react";
+import { profileGlides, startingAircraft, type Aircraft } from "./aircraftList";
+import { AircraftPanel } from "./AircraftPanel";
 import { ProfileCanvas } from "./ProfileCanvas";
 import { SettingsPanel } from "./SettingsPanel";
 import { shareSiteLink } from "./shareSiteLink";
 import { Toolbar, type Panel } from "./Toolbar";
 
 const shareMessageDurationMs = 2000;
-const exampleResult = glide(exampleAircraft);
-// The profile needs a glide distance to scale to, so it is left out when there is no result.
-const profileGlides: [Glide] | null =
-  exampleResult.glideDistanceFt === null
-    ? null
-    : [
-        {
-          name: exampleAircraft.name,
-          startAltitudeFt: exampleAircraft.startAltitudeFt,
-          glideDistanceFt: exampleResult.glideDistanceFt,
-        },
-      ];
 
 export function App() {
   const [openPanel, setOpenPanel] = useState<Panel | null>("aircraft");
   const [playbackShown, setPlaybackShown] = useState(true);
   const [shareMessage, setShareMessage] = useState("");
+  const [aircraftList, setAircraftList] =
+    useState<Aircraft[]>(startingAircraft);
+  const [firstGlide, ...otherGlides] = useMemo(
+    () => profileGlides(aircraftList),
+    [aircraftList],
+  );
 
   useEffect(() => {
     if (shareMessage === "") return;
@@ -68,21 +60,16 @@ export function App() {
             {shareMessage}
           </p>
         </div>
-        {profileGlides === null ? null : (
-          <ProfileCanvas glides={profileGlides} />
+        {/* The profile needs a glide distance to scale to, so it is left out when no aircraft has a result. */}
+        {firstGlide === undefined ? null : (
+          <ProfileCanvas glides={[firstGlide, ...otherGlides]} />
         )}
       </div>
       {playbackShown ? (
         <section className="playback" aria-label="Playback"></section>
       ) : null}
       {openPanel === "aircraft" ? (
-        <aside className="panel" aria-label="Aircraft">
-          <AircraftCard name={exampleAircraft.name} {...exampleResult} />
-          <p className="note">
-            Example 9:1 is a made-up aircraft for trying the app, not a real
-            one.
-          </p>
-        </aside>
+        <AircraftPanel aircraftList={aircraftList} onChange={setAircraftList} />
       ) : null}
       {openPanel === "settings" ? <SettingsPanel onShare={share} /> : null}
     </main>

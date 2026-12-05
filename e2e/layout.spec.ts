@@ -99,7 +99,7 @@ test.describe("on desktop", () => {
   }) => {
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Aircraft" }).click();
+    await page.getByRole("button", { name: "Aircraft", exact: true }).click();
 
     const profile = await boxOf(
       page.getByRole("img", { name: "Glide profile" }),

@@ -12,10 +12,8 @@ test("the aircraft panel shows the example aircraft's glide numbers", async ({
   await page.goto("/");
 
   const panel = page.getByRole("complementary", { name: "Aircraft" });
-  await expect(
-    panel.getByRole("heading", { name: "Example 9:1" }),
-  ).toBeVisible();
-  await expect(panel).toContainText("4.4 NM");
-  await expect(panel).toContainText("4 min 6 s");
-  await expect(panel).toContainText("731 fpm");
+  const card = panel.getByRole("article", { name: "Example 9:1" });
+  await expect(card).toContainText("4.4 NM");
+  await expect(card).toContainText("4 min 6 s");
+  await expect(card).toContainText("731 fpm");
 });

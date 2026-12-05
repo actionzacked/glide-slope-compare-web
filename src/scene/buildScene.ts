@@ -12,6 +12,7 @@ export interface Glide {
   name: string;
   startAltitudeFt: number;
   glideDistanceFt: number;
+  colour: string;
 }
 
 interface SceneInput {
@@ -70,6 +71,7 @@ export function buildScene({ widthPx, heightPx, glides }: SceneInput) {
     glides: glides.map((glide) => {
       const terrainContactPx = toPx(glide.glideDistanceFt, 0);
       return {
+        colour: glide.colour,
         startPx: toPx(0, glide.startAltitudeFt),
         terrainContactPx,
         nameLabel: {

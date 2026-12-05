@@ -7,6 +7,7 @@ const exampleGlide = {
   name: "Example 9:1",
   startAltitudeFt: 3000,
   glideDistanceFt: 27_000,
+  colour: "#1d4ed8",
 };
 
 describe("scene for one glide on flat terrain", () => {
@@ -85,6 +86,47 @@ describe("scene for one glide on flat terrain", () => {
   });
 });
 
+describe("scene for two glides", () => {
+  const longerGlide = {
+    name: "Example 12:1",
+    startAltitudeFt: 3000,
+    glideDistanceFt: 36_000,
+    colour: "#c2410c",
+  };
+
+  test("fills the width with the longest glide, whichever comes first", () => {
+    // 64 + 36,000 ÷ (36,000 × 1.05) × 1,000 = 64 + 952.38 = 1,016.38 px
+    const scene = buildScene({
+      widthPx: 1080,
+      heightPx: 1000,
+      glides: [exampleGlide, longerGlide],
+    });
+    expect(scene.glides[1]?.terrainContactPx.x).toBeCloseTo(1016.38, 2);
+  });
+
+  test("ends the shorter glide on the same scale as the longest", () => {
+    // 64 + 27,000 ÷ (36,000 × 1.05) × 1,000 = 64 + 714.29 = 778.29 px
+    const scene = buildScene({
+      widthPx: 1080,
+      heightPx: 1000,
+      glides: [exampleGlide, longerGlide],
+    });
+    expect(scene.glides[0]?.terrainContactPx.x).toBeCloseTo(778.29, 2);
+  });
+
+  test("draws each glide in its own aircraft's colour", () => {
+    const scene = buildScene({
+      widthPx: 1080,
+      heightPx: 1000,
+      glides: [exampleGlide, longerGlide],
+    });
+    expect(scene.glides.map((glide) => glide.colour)).toEqual([
+      "#1d4ed8",
+      "#c2410c",
+    ]);
+  });
+});
+
 describe("altitude grid", () => {
   test("runs grid lines 1,000 ft apart up to the top of the profile", () => {
     // At 0.211640 px/ft, the 968 px above the ground hold 4,573.8 ft: 500 ft steps would need 10 lines, so 1,000 ft.
@@ -113,7 +155,14 @@ describe("altitude grid", () => {
     const scene = buildScene({
       widthPx: 1080,
       heightPx: 1000,
-      glides: [{ name: "Low", startAltitudeFt: 1000, glideDistanceFt: 10_000 }],
+      glides: [
+        {
+          name: "Low",
+          startAltitudeFt: 1000,
+          glideDistanceFt: 10_000,
+          colour: "#1d4ed8",
+        },
+      ],
     });
     expect(scene.altitudeGridLines.map((line) => line.altitudeFt)).toEqual([
       0, 500, 1000, 1500,
